@@ -96,7 +96,7 @@ export type BlockData = {
  * result (one whose `inputKey` no longer matches the live selection) before
  * mirroring `count` into `data.lastClonotypeCount` — otherwise a previous
  * dataset's count could re-arm the Run gate on a freshly-swapped, much larger
- * input. See `clonotypeCountInputKey` in `index.ts`.
+ * input. See `clonotypeCountInputKey` in `clonotypeCount.ts`.
  */
 export type ClonotypeCountResult = {
   count: number | undefined;
