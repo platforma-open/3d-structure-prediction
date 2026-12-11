@@ -1,5 +1,12 @@
 # @platforma-open/milaboratories.3d-structure-prediction
 
+## 1.4.8
+
+### Patch Changes
+
+- 3b1fad5: The block can now take params onto an existing block: the dataset, chain columns and prediction settings are set as the params say, while the label, run settings and table and graph state stay. A clonotype count taken on a selection the params replace is dropped.
+- e623784: Update the block SDK (model, UI, test) to 1.97.
+
 ## 1.4.7
 
 ### Patch Changes

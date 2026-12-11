@@ -1,5 +1,11 @@
 # @platforma-open/milaboratories.3d-structure-prediction.test
 
+## 1.0.2
+
+### Patch Changes
+
+- e623784: Update the block SDK (model, UI, test) to 1.97.
+
 ## 1.0.1
 
 ### Patch Changes
