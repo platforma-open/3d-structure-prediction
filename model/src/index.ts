@@ -23,7 +23,9 @@ import {
   isPColumnSpec,
   parseResourceMap,
 } from "@platforma-sdk/model";
+import { clonotypeCountInputKey } from "./clonotypeCount";
 import { blockDataModel } from "./dataModel";
+import { applyParams, deriveTemplateParams } from "./params";
 import type { BlockArgs, BlockData, ClonotypeCountResult, PredictionSummary } from "./types";
 
 /** Extract the user-picked primary column PlRef from a `DatasetSelection`. */
@@ -57,6 +59,7 @@ function hasLeadSelectionTrace(annotations: Record<string, string> | undefined):
   }
 }
 
+export { clonotypeCountInputKey } from "./clonotypeCount";
 export { blockDataModel } from "./dataModel";
 export * from "./types";
 
@@ -245,44 +248,10 @@ export function defaultBlockLabelFor(args: Partial<BlockData>): string {
   return `${speciesLabel} ${engine}, ${metric} ≤ ${threshold.toFixed(1)} Å`;
 }
 
-/**
- * Canonical fingerprint of the selections that determine the clonotype count:
- * dataset column, optional filter, and heavy-chain pick. Stamped onto the
- * `clonotypeCount` output and re-derived from live `data` in the UI, so a
- * stale output (from a prior selection, mid async-recompute) can be detected
- * and rejected before it re-arms the Run gate. Only column identity matters
- * (`blockId`/`name`); `requireEnrichments` doesn't change the counted rows.
- */
-export function clonotypeCountInputKey(data: Pick<BlockData, "dataset" | "heavyChainRef">): string {
-  const col = data.dataset?.primary.column;
-  const filter = data.dataset?.primary.filter;
-  return JSON.stringify({
-    column: col ? [col.blockId, col.name] : null,
-    filter: filter ? [filter.blockId, filter.name] : null,
-    heavyChainRef: data.heavyChainRef ?? null,
-  });
-}
-
 export const platforma = BlockModelV3.create({ dataModel: blockDataModel, kind })
 
-  /**
-   * The init-params projection — the inverse of `init` in `dataModel.ts`. It
-   * names exactly the fields the kind's `BlockParams` declares, so exporting a
-   * block to a template and applying that template round-trips.
-   *
-   * The input selections go with the settings, so a project made from the
-   * template folds the clonotypes of the block the original one read. View state
-   * is absent because it is not configuration.
-   */
-  .templateParams((data) => ({
-    dataset: data.dataset,
-    heavyChainRef: data.heavyChainRef,
-    lightChainRef: data.lightChainRef,
-    mode: data.mode,
-    species: data.species,
-    confidenceMetric: data.confidenceMetric,
-    confidenceThresholdAngstroms: data.confidenceThresholdAngstroms,
-  }))
+  .templateParams(deriveTemplateParams)
+  .applyParams(applyParams)
 
   .args<BlockArgs>((data) => {
     if (data.dataset === undefined) throw new Error("VDJ dataset is required");
