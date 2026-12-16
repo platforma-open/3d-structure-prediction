@@ -496,6 +496,31 @@ def process_batch(
         raw_pdb_path = pdb_dir / ("_raw_" + pdb_filename)
         final_pdb_path = pdb_dir / pdb_filename
         try:
+            # Re-seed immediately before refinement, NOT just once per process.
+            #
+            # `antibody.save()` runs ImmuneBuilder's OpenMM refinement, and that
+            # calls `Modeller.addHydrogens`, which draws from Python's GLOBAL
+            # `random` to place hydrogens. Measured locally on a real backbone:
+            # with the stream unseeded at this point, two runs put every one of
+            # 896 hydrogens in a different place, up to 2.0 A apart, while the
+            # heavy atoms stayed bit-identical. Minimisation then carries that
+            # into the heavy atoms, and the refined structure differs run to run.
+            #
+            # Seeding once at startup is not enough. It leaves a structure's
+            # hydrogens dependent on every draw made before it — its position in
+            # the batch, how many refine retries earlier rows needed, which rows
+            # hit the dedup cache. Re-seeding here makes refinement a pure
+            # function of this structure's own coordinates, so the same parent
+            # sequence yields the same PDB in any batch, in any order, in any run.
+            #
+            # This is not cosmetic. Two cluster runs of one parent produced
+            # AntiFold log-probabilities differing by a median of 0.042 and a max
+            # of 0.735 over 54 positions, moving which residues a library
+            # nominates. It escapes the obvious check: the confidence file comes
+            # from `error_estimates`, the ensemble disagreement computed BEFORE
+            # refinement, so an identical confidence file does NOT mean an
+            # identical structure.
+            _set_seed(seed)
             antibody.save(str(raw_pdb_path))
             augment_pdb(
                 raw_pdb_path,
