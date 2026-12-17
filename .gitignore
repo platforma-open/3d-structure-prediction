@@ -12,3 +12,5 @@ software/**/*.tgz
 .vscode/sftp.json
 test-dry-run.json
 __pycache__/
+.pytest_cache/
+software/.cache/
