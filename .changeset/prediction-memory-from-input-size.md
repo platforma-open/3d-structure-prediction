@@ -4,4 +4,4 @@
 "@platforma-open/milaboratories.3d-structure-prediction.kind": patch
 ---
 
-Structure prediction requests memory from the size of each batch instead of a fixed 4 GiB, so large batches of paired antibodies get the memory they need while small batches keep the 4 GiB minimum. A step that runs out of memory now retries up to twice, each time with double the memory.
+Structure prediction now requests memory based on the size of each batch, with a 4 GiB minimum. On supported queues, prediction can retry twice after an out-of-memory failure, doubling memory each time.

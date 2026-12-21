@@ -15,6 +15,8 @@ self := import("@platforma-sdk/workflow-tengo:tpl")
 ll := import("@platforma-sdk/workflow-tengo:ll")
 smart := import("@platforma-sdk/workflow-tengo:smart")
 exec := import("@platforma-sdk/workflow-tengo:exec")
+limits := import("@platforma-sdk/workflow-tengo:exec.limits")
+execConstants := import("@platforma-sdk/workflow-tengo:exec.constants")
 assets := import("@platforma-sdk/workflow-tengo:assets")
 pConstants := import("@platforma-sdk/workflow-tengo:pframes.constants")
 units := import("@platforma-sdk/workflow-tengo:units")
@@ -58,7 +60,7 @@ self.body(func(inputs) {
 	}
 
 	// RAM: 2x measured need, 3 GiB + 11,000 x batch TSV bytes, at least 4 GiB
-	predictRun := exec.builder().
+	predictRunBuilder := exec.builder().
 		software(immuneBuilderSw).
 		resources({ onCPU: { cpu: cpu, ram: f.size("batch").times(11000).plus(f.gib(3)).atLeast(f.gib(4)).staticFallback(memGiB * units.GiB) } }).
 		env("BLOCK_VERSION", blockId).
@@ -76,9 +78,11 @@ self.body(func(inputs) {
 		saveFile("confidence.tsv").
 		processWorkdir("pdbsMap", buildPdbsMapTpl, {}).
 		printErrStreamToStdout().
-		saveStdoutStream().
-		oomRetry().
-		run()
+		saveStdoutStream()
+	if limits.oomFallbacksSupported(execConstants.HEAVY_QUEUE) {
+		predictRunBuilder.oomRetry()
+	}
+	predictRun := predictRunBuilder.run()
 
 	return {
 		confidence: predictRun.getFile("confidence.tsv"),
