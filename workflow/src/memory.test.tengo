@@ -1,0 +1,15 @@
+test := import("@platforma-sdk/workflow-tengo:test")
+units := import("@platforma-sdk/workflow-tengo:units")
+f := import("@platforma-sdk/workflow-tengo:exec.formula")
+memory := import(":memory")
+
+Test_batchRam := func() {
+	ram := memory.batchRam(4)
+	resolved := f.resolveAst(ram, { batch: ["input"] }, ["input"])
+	evaluate := func(bytes) {
+		return f.evaluateResource(resolved, { size: func(files) { return bytes } }, "test")
+	}
+	test.isEqual(4 * units.GiB, evaluate(0))
+	test.isEqual(3 * units.GiB + 11000 * units.MiB, evaluate(units.MiB))
+	test.isEqual(4 * units.GiB, f.fallbackOf(ram))
+}
