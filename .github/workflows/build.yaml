@@ -30,8 +30,8 @@ jobs:
       build-before-publish-script-name: 'build:release'
       pnpm-recursive-build: false
 
-      test: false
-      test-script-name: 'test'
+      test: true
+      test-script-name: 'test:tengo'
       pnpm-recursive-tests: false
       team-id: 'ciplopen'
 
