@@ -1,16 +1,33 @@
-import { tplTest } from "@platforma-sdk/test";
+import { awaitStableState, tplTest } from "@platforma-sdk/test";
+import { deepStrictEqual } from "node:assert";
+import { resolve } from "node:path";
 
-tplTest(
-  'should return a concatenated string',
-  async ({ helper, expect }) => {
-    const results = await helper.renderWorkflow("main", false, {
-      name: 'World'
-    });
-
-    const pythonMessage = results.output("pythonMessage", (a) => a?.getDataAsString());
-    expect(await pythonMessage.awaitStableValue()).eq('Hello from Python, World!\n');
-
-    const tengoMessage = results.output("tengoMessage", (a) => a?.getDataAsJson<string>());
-    expect(await tengoMessage.awaitStableValue()).eq('Hello from Tengo, World!');
-  }
+// Build the workflow first. Rendering a plan requires a backend, but runs no jobs.
+tplTest.skipIf(!process.env.PL_ADDRESS)(
+  "Prediction retains four CPUs across both batch memory retries",
+  async ({ helper }) => {
+    const result = await helper.renderTemplate(
+      false,
+      {
+        type: "from-file",
+        path: resolve(
+          __dirname,
+          "../dist/tengo/tpl/test.requests.test.plj.gz",
+        ),
+      },
+      ["attempts"],
+      () => ({}),
+    );
+    const attempts = await awaitStableState(
+      result.computeOutput("attempts", (a) => a?.getDataAsJson()),
+      30000,
+    );
+    const GiB = 2 ** 30;
+    const large = 3 * GiB + 11000 * 2 ** 20;
+    deepStrictEqual(attempts, [
+      { cpu: 4, small: 4 * GiB, large },
+      { cpu: 4, small: 8 * GiB, large: 2 * large },
+      { cpu: 4, small: 16 * GiB, large: 4 * large },
+    ]);
+  },
 );
