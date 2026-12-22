@@ -17,7 +17,6 @@ smart := import("@platforma-sdk/workflow-tengo:smart")
 memory := import(":memory")
 exec := import("@platforma-sdk/workflow-tengo:exec")
 execLimits := import("@platforma-sdk/workflow-tengo:exec.limits")
-execConstants := import("@platforma-sdk/workflow-tengo:exec.constants")
 assets := import("@platforma-sdk/workflow-tengo:assets")
 pConstants := import("@platforma-sdk/workflow-tengo:pframes.constants")
 
@@ -58,12 +57,10 @@ self.body(func(inputs) {
 	}
 
 	// RAM: 2x measured need, 3 GiB + 11,000 x batch TSV bytes, at least 4 GiB
-	predictRunBuilder := exec.builder().
+	predictRun := memory.configure(exec.builder(), batchFile, cpu, memGiB, execLimits.oomFallbacksSupported).
 		software(immuneBuilderSw).
-		resources({ onCPU: { cpu: cpu, ram: memory.batchRam(memGiB) } }).
 		env("BLOCK_VERSION", blockId).
 		addAsset(weightsAsset, "models").
-		addFile("batch.tsv", batchFile, { tag: "batch" }).
 		arg("--mode").arg(mode).
 		arg("--weights-dir").arg("models").
 		arg("--input").arg("batch.tsv").
@@ -76,13 +73,8 @@ self.body(func(inputs) {
 		saveFile("confidence.tsv").
 		processWorkdir("pdbsMap", buildPdbsMapTpl, {}).
 		printErrStreamToStdout().
-		saveStdoutStream()
-	// Without OOM reporting, oomRetry() starts with the largest retry
-	// allocation. Keep the original request on unsupported queues.
-	if execLimits.oomFallbacksSupported(execConstants.HEAVY_QUEUE) {
-		predictRunBuilder.oomRetry()
-	}
-	predictRun := predictRunBuilder.run()
+		saveStdoutStream().
+		run()
 
 	return {
 		confidence: predictRun.getFile("confidence.tsv"),

@@ -1,8 +1,18 @@
+execConstants := import("@platforma-sdk/workflow-tengo:exec.constants")
 f := import("@platforma-sdk/workflow-tengo:exec.formula")
 
-batchRam := func(fallbackGiB) {
+configure := func(cmd, batch, cpu, fallbackGiB, supportsOOM) {
+	queue := execConstants.HEAVY_QUEUE
 	// Backends without resource formulas use the batch memory setting (4 GiB by default).
-	return f.size("batch").times(11000).plus(f.gib(3)).atLeast(f.gib(4)).staticFallback(f.gib(fallbackGiB))
+	ram := f.size("batch").times(11000).plus(f.gib(3)).atLeast(f.gib(4)).staticFallback(f.gib(fallbackGiB))
+	cmd.resources({ queue: queue, onCPU: { cpu: cpu, ram: ram } })
+	cmd.addFile("batch.tsv", batch, { tag: "batch" })
+	// Without OOM reporting, oomRetry() starts with the largest retry
+	// allocation. Keep the initial request on unsupported queues.
+	if supportsOOM(queue) {
+		cmd.oomRetry()
+	}
+	return cmd
 }
 
-export { batchRam: batchRam }
+export { configure: configure }

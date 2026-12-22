@@ -1,15 +1,46 @@
 test := import("@platforma-sdk/workflow-tengo:test")
+exec := import("@platforma-sdk/workflow-tengo:exec")
+fallback := import("@platforma-sdk/workflow-tengo:exec.fallback")
 units := import("@platforma-sdk/workflow-tengo:units")
-f := import("@platforma-sdk/workflow-tengo:exec.formula")
 memory := import(":memory")
+f := exec.formula
 
-Test_batchRam := func() {
-	ram := memory.batchRam(4)
-	resolved := f.resolveAst(ram, { batch: ["input"] }, ["input"])
-	evaluate := func(bytes) {
-		return f.evaluateResource(resolved, { size: func(files) { return bytes } }, "test")
+Test_batchRequest := func() {
+	for enabled in [false, true] {
+		// Capture file tags without a backend. The SDK applies the request and builds retries.
+		cmd := exec.builder()
+		request := undefined
+		apply := cmd.resources
+		cmd.resources = func(spec) {
+			request = spec
+			return apply(spec)
+		}
+		tags := {}
+		cmd.addFile = func(name, file, opts) {
+			test.isEqual("batch.tsv", name)
+			test.isEqual("batch-file", file)
+			tags[opts.tag] = [name]
+		}
+		memory.configure(cmd, "batch-file", 4, 4, func(queue) {
+			test.isEqual("heavy", queue)
+			return enabled
+		})
+		test.isEqual("heavy", request.queue)
+		test.isEqual(4, request.onCPU.cpu)
+		test.isEqual({ batch: ["batch.tsv"] }, tags)
+		ast := f.resolveAst(request.onCPU.ram, tags, ["batch.tsv", "other.tsv"])
+		evaluate := func(bytes) {
+			return f.evaluateResource(ast, { size: func(files) {
+				test.isEqual(["batch.tsv"], files)
+				return bytes
+			} }, "ram")
+		}
+		test.isEqual(4 * units.GiB, evaluate(0))
+		test.isEqual(3 * units.GiB + 11000 * units.MiB, evaluate(units.MiB))
+		for i, factor in (enabled ? [1, 2, 4] : [1]) {
+			if i > 0 { cmd = cmd._fallbackEntries().OOM[0].builder }
+			test.isEqual(4 * units.GiB * factor, fallback.ramBytes(cmd._ramRequest()))
+		}
+		test.isTrue(is_undefined(cmd._fallbackEntries()), "no additional retries")
 	}
-	test.isEqual(4 * units.GiB, evaluate(0))
-	test.isEqual(3 * units.GiB + 11000 * units.MiB, evaluate(units.MiB))
-	test.isEqual(4 * units.GiB, f.fallbackOf(ram))
 }
