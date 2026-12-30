@@ -30,8 +30,8 @@ jobs:
       build-before-publish-script-name: 'build:release'
       pnpm-recursive-build: false
 
-      test: false
-      test-script-name: 'test'
+      test: true
+      test-script-name: 'test:tengo'
       pnpm-recursive-tests: false
       team-id: 'ciplopen'
 
@@ -43,6 +43,9 @@ jobs:
       # PRs (empty changeset or the `skip-changelog` label waives it). Needs
       # the input to exist on the pinned `@v4` reusable workflow.
       require-package-path-bump: true
+
+      # Publish @platforma-open to npm.platforma.bio (opt out: .structure "ownNpmRegistry": false).
+      npm-own-registry-scopes: '@platforma-open'
 
       npmrc-config: |
         {

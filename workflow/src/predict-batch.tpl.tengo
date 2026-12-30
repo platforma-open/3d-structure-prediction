@@ -14,10 +14,11 @@
 self := import("@platforma-sdk/workflow-tengo:tpl")
 ll := import("@platforma-sdk/workflow-tengo:ll")
 smart := import("@platforma-sdk/workflow-tengo:smart")
+memory := import(":memory")
 exec := import("@platforma-sdk/workflow-tengo:exec")
+execLimits := import("@platforma-sdk/workflow-tengo:exec.limits")
 assets := import("@platforma-sdk/workflow-tengo:assets")
 pConstants := import("@platforma-sdk/workflow-tengo:pframes.constants")
-units := import("@platforma-sdk/workflow-tengo:units")
 
 immuneBuilderSw := assets.importSoftware("@platforma-open/milaboratories.3d-structure-prediction.software:immunebuilder-predict")
 buildPdbsMapTpl := assets.importTemplate(":build-pdbs-map")
@@ -55,12 +56,11 @@ self.body(func(inputs) {
 		ll.panic("predict-batch: unknown mode %v", mode)
 	}
 
-	predictRun := exec.builder().
+	// RAM: 2x measured need, 3 GiB + 11,000 x batch TSV bytes, at least 4 GiB
+	predictRun := memory.configure(exec.builder(), batchFile, cpu, memGiB, execLimits.oomFallbacksSupported).
 		software(immuneBuilderSw).
-		cpu(cpu).mem(memGiB * units.GiB).
 		env("BLOCK_VERSION", blockId).
 		addAsset(weightsAsset, "models").
-		addFile("batch.tsv", batchFile).
 		arg("--mode").arg(mode).
 		arg("--weights-dir").arg("models").
 		arg("--input").arg("batch.tsv").
