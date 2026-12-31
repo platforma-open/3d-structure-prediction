@@ -1,5 +1,12 @@
 # @platforma-open/milaboratories.3d-structure-prediction.model
 
+## 1.4.9
+
+### Patch Changes
+
+- Updated dependencies [490c8e6]
+  - @platforma-open/milaboratories.3d-structure-prediction.kind@1.1.1
+
 ## 1.4.0
 
 ### Minor Changes

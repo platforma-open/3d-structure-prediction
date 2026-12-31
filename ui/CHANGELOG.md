@@ -1,5 +1,11 @@
 # @platforma-open/milaboratories.3d-structure-prediction.ui
 
+## 1.4.9
+
+### Patch Changes
+
+- @platforma-open/milaboratories.3d-structure-prediction.model@1.4.9
+
 ## 1.2.4
 
 ### Patch Changes

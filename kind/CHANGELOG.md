@@ -1,5 +1,11 @@
 # @platforma-open/milaboratories.3d-structure-prediction.kind
 
+## 1.1.1
+
+### Patch Changes
+
+- 490c8e6: Structure prediction now requests memory based on the size of each batch, with a 4 GiB minimum. On supported queues, prediction can retry twice after an out-of-memory failure, doubling memory each time.
+
 ## 1.1.0
 
 ### Minor Changes
